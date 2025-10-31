@@ -1,0 +1,660 @@
+import React, { useState, useEffect } from 'react';
+import { Cloud, Sun, CloudRain, Wind, Droplets, AlertTriangle, Calculator, MapPin, Globe, Smartphone, TrendingUp, Leaf, Calendar, ThermometerSun } from 'lucide-react';
+
+const AgriSense = () => {
+  const [language, setLanguage] = useState('english');
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const [selectedLocation, setSelectedLocation] = useState('');
+  const [showAllTelangana, setShowAllTelangana] = useState(false);
+  const [weatherData, setWeatherData] = useState(null);
+  const [forecast, setForecast] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [activeTab, setActiveTab] = useState('weather');
+
+  const translations = {
+    english: {
+      title: 'AgriSense',
+      subtitle: 'Climate-Resilient Farming Advisor',
+      selectLocation: 'Select Your Location',
+      enableAll: 'Enable All Telangana Weather',
+      currentWeather: 'Current Weather',
+      forecast15Days: '15-Day Forecast',
+      cropAdvisory: 'Crop Advisory',
+      riskCalculator: 'Risk Assessment',
+      incomeCalculator: 'Income Calculator',
+      offlineMode: 'Offline Mode',
+      login: 'Login',
+      phoneNumber: 'Phone Number',
+      sendOTP: 'Send OTP',
+      verifyOTP: 'Verify OTP',
+      temperature: 'Temperature',
+      humidity: 'Humidity',
+      windSpeed: 'Wind Speed',
+      rainfall: 'Rainfall',
+      soilHealth: 'Soil Health',
+      pestAlert: 'Pest Alert',
+      recommendedCrops: 'Recommended Crops',
+      sowingSchedule: 'Sowing Schedule'
+    },
+    hindi: {
+      title: 'एग्रीसेंस',
+      subtitle: 'जलवायु-लचीला कृषि सलाहकार',
+      selectLocation: 'अपना स्थान चुनें',
+      enableAll: 'सभी तेलंगाना मौसम सक्षम करें',
+      currentWeather: 'वर्तमान मौसम',
+      forecast15Days: '15 दिन का पूर्वानुमान',
+      cropAdvisory: 'फसल सलाह',
+      riskCalculator: 'जोखिम आकलन',
+      incomeCalculator: 'आय कैलकुलेटर',
+      offlineMode: 'ऑफ़लाइन मोड',
+      login: 'लॉगिन',
+      phoneNumber: 'फ़ोन नंबर',
+      sendOTP: 'OTP भेजें',
+      verifyOTP: 'OTP सत्यापित करें',
+      temperature: 'तापमान',
+      humidity: 'आर्द्रता',
+      windSpeed: 'हवा की गति',
+      rainfall: 'वर्षा',
+      soilHealth: 'मिट्टी स्वास्थ्य',
+      pestAlert: 'कीट चेतावनी',
+      recommendedCrops: 'अनुशंसित फसलें',
+      sowingSchedule: 'बुवाई अनुसूची'
+    },
+    telugu: {
+      title: 'అగ్రీసెన్స్',
+      subtitle: 'వాతావరణ-స్థితిస్థాపక వ్యవసాయ సలహాదారు',
+      selectLocation: 'మీ స్థానాన్ని ఎంచుకోండి',
+      enableAll: 'అన్ని తెలంగాణ వాతావరణాన్ని ప్రారంభించండి',
+      currentWeather: 'ప్రస్తుత వాతావరణం',
+      forecast15Days: '15 రోజుల అంచనా',
+      cropAdvisory: 'పంట సలహా',
+      riskCalculator: 'రిస్క్ అసెస్‌మెంట్',
+      incomeCalculator: 'ఆదాయ కాలిక్యులేటర్',
+      offlineMode: 'ఆఫ్‌లైన్ మోడ్',
+      login: 'లాగిన్',
+      phoneNumber: 'ఫోన్ నంబర్',
+      sendOTP: 'OTP పంపండి',
+      verifyOTP: 'OTP ధృవీకరించండి',
+      temperature: 'ఉష్ణోగ్రత',
+      humidity: 'తేమ',
+      windSpeed: 'గాలి వేగం',
+      rainfall: 'వర్షపాతం',
+      soilHealth: 'నేల ఆరోగ్యం',
+      pestAlert: 'తెగులు హెచ్చరిక',
+      recommendedCrops: 'సిఫార్సు చేసిన పంటలు',
+      sowingSchedule: 'విత్తన షెడ్యూల్'
+    }
+  };
+
+  const telanganaLocations = [
+    'Hyderabad', 'Warangal', 'Nizamabad', 'Karimnagar', 'Khammam',
+    'Mahbubnagar', 'Nalgonda', 'Adilabad', 'Medak', 'Rangareddy',
+    'Sangareddy', 'Kamareddy', 'Siddipet', 'Vikarabad', 'Mancherial',
+    'Nirmal', 'Jagitial', 'Rajanna Sircilla', 'Jayashankar', 'Jangaon',
+    'Mahabubabad', 'Suryapet', 'Yadadri Bhuvanagiri', 'Nagarkurnool',
+    'Wanaparthy', 'Narayanpet', 'Jogulamba Gadwal', 'Medchal-Malkajgiri',
+    'Bhadradri Kothagudem', 'Peddapalli', 'Mulugu', 'Komaram Bheem',
+    'Secunderabad'
+  ];
+
+  const t = translations[language];
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (selectedLocation) {
+      fetchWeatherData(selectedLocation);
+    }
+  }, [selectedLocation]);
+
+  const fetchWeatherData = async (location) => {
+    setLoading(true);
+    try {
+      const mockCurrentWeather = {
+        temp: 28 + Math.random() * 8,
+        humidity: 60 + Math.random() * 20,
+        windSpeed: 10 + Math.random() * 15,
+        description: ['Clear Sky', 'Partly Cloudy', 'Cloudy', 'Light Rain'][Math.floor(Math.random() * 4)],
+        rainfall: Math.random() * 10
+      };
+
+      const mockForecast = Array.from({ length: 15 }, (_, i) => ({
+        day: new Date(Date.now() + i * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+        temp: 26 + Math.random() * 10,
+        minTemp: 20 + Math.random() * 5,
+        maxTemp: 30 + Math.random() * 8,
+        rainfall: Math.random() * 15,
+        humidity: 55 + Math.random() * 25,
+        condition: ['sunny', 'cloudy', 'rainy', 'partly-cloudy'][Math.floor(Math.random() * 4)]
+      }));
+
+      setWeatherData(mockCurrentWeather);
+      setForecast(mockForecast);
+    } catch (error) {
+      console.error('Weather fetch error:', error);
+    }
+    setLoading(false);
+  };
+
+  const handleSendOTP = () => {
+    if (phoneNumber.length === 10) {
+      setOtpSent(true);
+      alert(`OTP sent to ${phoneNumber}`);
+    }
+  };
+
+  const handleVerifyOTP = () => {
+    if (otp === '1234') {
+      setShowLogin(false);
+      alert('Offline mode activated! Data cached for 48 hours.');
+    } else {
+      alert('Invalid OTP. Use 1234 for demo.');
+    }
+  };
+
+  const getWeatherIcon = (condition) => {
+    switch (condition) {
+      case 'sunny': return <Sun className="w-8 h-8 text-yellow-500" />;
+      case 'cloudy': return <Cloud className="w-8 h-8 text-gray-500" />;
+      case 'rainy': return <CloudRain className="w-8 h-8 text-blue-500" />;
+      default: return <Cloud className="w-8 h-8 text-gray-400" />;
+    }
+  };
+
+  const cropRecommendations = [
+    { name: 'Rice', season: 'Kharif', sowing: 'June-July', risk: 'Low' },
+    { name: 'Cotton', season: 'Kharif', sowing: 'May-June', risk: 'Medium' },
+    { name: 'Maize', season: 'Kharif', sowing: 'June-July', risk: 'Low' },
+    { name: 'Jowar', season: 'Rabi', sowing: 'Oct-Nov', risk: 'Low' }
+  ];
+
+  if (showLogin) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+          <div className="text-center mb-6">
+            <Leaf className="w-16 h-16 text-green-600 mx-auto mb-4" />
+            <h2 className="text-3xl font-bold text-green-800">{t.offlineMode}</h2>
+            <p className="text-gray-600 mt-2">Access weather data without internet</p>
+          </div>
+          
+          {!otpSent ? (
+            <div>
+              <label className="block text-gray-700 mb-2 font-medium">{t.phoneNumber}</label>
+              <input
+                type="tel"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                className="w-full px-4 py-3 border-2 border-green-300 rounded-lg mb-4 focus:outline-none focus:border-green-500"
+                placeholder="10-digit mobile number"
+                maxLength="10"
+              />
+              <button
+                onClick={handleSendOTP}
+                className="w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition"
+              >
+                {t.sendOTP}
+              </button>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-gray-700 mb-2 font-medium">Enter OTP</label>
+              <input
+                type="text"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                className="w-full px-4 py-3 border-2 border-green-300 rounded-lg mb-4 focus:outline-none focus:border-green-500"
+                placeholder="Enter 4-digit OTP (use 1234)"
+                maxLength="4"
+              />
+              <button
+                onClick={handleVerifyOTP}
+                className="w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition"
+              >
+                {t.verifyOTP}
+              </button>
+            </div>
+          )}
+          
+          <button
+            onClick={() => setShowLogin(false)}
+            className="w-full mt-4 text-gray-600 hover:text-gray-800"
+          >
+            Back to App
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-green-50 to-blue-50">
+      <header className="bg-white shadow-md border-b-4 border-green-500">
+        <div className="max-w-7xl mx-auto px-4 py-4">
+          <div className="flex justify-between items-center flex-wrap gap-4">
+            <div className="flex items-center gap-3">
+              <Leaf className="w-10 h-10 text-green-600" />
+              <div>
+                <h1 className="text-3xl font-bold text-green-800">{t.title}</h1>
+                <p className="text-sm text-gray-600">{t.subtitle}</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-4 flex-wrap">
+              <div className="text-right">
+                <p className="text-sm font-medium text-gray-700">
+                  {currentTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                </p>
+                <p className="text-xl font-bold text-green-700">
+                  {currentTime.toLocaleTimeString('en-IN')}
+                </p>
+              </div>
+              
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setLanguage('english')}
+                  className={`px-3 py-2 rounded-lg font-medium transition ${language === 'english' ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-700'}`}
+                >
+                  EN
+                </button>
+                <button
+                  onClick={() => setLanguage('hindi')}
+                  className={`px-3 py-2 rounded-lg font-medium transition ${language === 'hindi' ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-700'}`}
+                >
+                  हिं
+                </button>
+                <button
+                  onClick={() => setLanguage('telugu')}
+                  className={`px-3 py-2 rounded-lg font-medium transition ${language === 'telugu' ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-700'}`}
+                >
+                  తె
+                </button>
+              </div>
+              
+              <button
+                onClick={() => setShowLogin(true)}
+                className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
+              >
+                <Smartphone className="w-5 h-5" />
+                {t.offlineMode}
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {!selectedLocation && (
+          <div className="bg-white rounded-2xl shadow-lg p-8 mb-6">
+            <div className="text-center mb-6">
+              <MapPin className="w-16 h-16 text-green-600 mx-auto mb-4" />
+              <h2 className="text-2xl font-bold text-gray-800 mb-2">{t.selectLocation}</h2>
+              <label className="flex items-center justify-center gap-2 text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showAllTelangana}
+                  onChange={(e) => setShowAllTelangana(e.target.checked)}
+                  className="w-5 h-5 text-green-600"
+                />
+                <span className="font-medium">{t.enableAll}</span>
+              </label>
+            </div>
+            
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+              {telanganaLocations.map((location) => (
+                <button
+                  key={location}
+                  onClick={() => setSelectedLocation(location)}
+                  className="px-4 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 transition shadow-md font-medium"
+                >
+                  {location}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {selectedLocation && (
+          <>
+            <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-3">
+                  <MapPin className="w-8 h-8 text-green-600" />
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-800">{selectedLocation}</h2>
+                    <p className="text-gray-600">Telangana, India</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSelectedLocation('')}
+                  className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition"
+                >
+                  Change Location
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl shadow-lg p-2 mb-6">
+              <div className="flex gap-2 overflow-x-auto">
+                {[
+                  { id: 'weather', label: t.currentWeather, icon: Sun },
+                  { id: 'forecast', label: t.forecast15Days, icon: Calendar },
+                  { id: 'crops', label: t.cropAdvisory, icon: Leaf },
+                  { id: 'risk', label: t.riskCalculator, icon: AlertTriangle },
+                  { id: 'income', label: t.incomeCalculator, icon: Calculator }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-2 px-4 py-3 rounded-lg font-medium transition whitespace-nowrap ${
+                      activeTab === tab.id
+                        ? 'bg-green-600 text-white shadow-md'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    <tab.icon className="w-5 h-5" />
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {activeTab === 'weather' && weatherData && (
+              <div className="grid md:grid-cols-2 gap-6 mb-6">
+                <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-lg p-8 text-white">
+                  <div className="flex justify-between items-start mb-6">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">{t.currentWeather}</h3>
+                      <p className="text-blue-100">{weatherData.description}</p>
+                    </div>
+                    <ThermometerSun className="w-12 h-12" />
+                  </div>
+                  <div className="text-6xl font-bold mb-4">
+                    {weatherData.temp.toFixed(1)}°C
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex items-center gap-2">
+                      <Droplets className="w-6 h-6" />
+                      <div>
+                        <p className="text-sm text-blue-100">Humidity</p>
+                        <p className="font-semibold">{weatherData.humidity.toFixed(0)}%</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Wind className="w-6 h-6" />
+                      <div>
+                        <p className="text-sm text-blue-100">Wind Speed</p>
+                        <p className="font-semibold">{weatherData.windSpeed.toFixed(1)} km/h</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl shadow-lg p-8">
+                  <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <AlertTriangle className="w-6 h-6 text-orange-500" />
+                    Weather Alerts
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded">
+                      <p className="font-semibold text-yellow-800">Moderate Heat</p>
+                      <p className="text-sm text-yellow-700">Temperature expected to reach 35°C in next 3 days</p>
+                    </div>
+                    <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                      <p className="font-semibold text-blue-800">Rain Expected</p>
+                      <p className="text-sm text-blue-700">Light rainfall predicted on Day 7-9</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'forecast' && (
+              <div className="bg-white rounded-2xl shadow-lg p-6">
+                <h3 className="text-2xl font-bold text-gray-800 mb-6">{t.forecast15Days}</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                  {forecast.map((day, index) => (
+                    <div key={index} className="bg-gradient-to-br from-green-50 to-blue-50 rounded-xl p-4 border-2 border-green-200 hover:shadow-lg transition">
+                      <p className="font-semibold text-gray-700 mb-2">{day.day}</p>
+                      <div className="flex justify-center mb-2">
+                        {getWeatherIcon(day.condition)}
+                      </div>
+                      <div className="text-center">
+                        <p className="text-2xl font-bold text-gray-800">{day.temp.toFixed(0)}°C</p>
+                        <p className="text-sm text-gray-600">
+                          {day.minTemp.toFixed(0)}° / {day.maxTemp.toFixed(0)}°
+                        </p>
+                        <div className="mt-2 flex items-center justify-center gap-1 text-sm">
+                          <CloudRain className="w-4 h-4 text-blue-500" />
+                          <span className="text-gray-700">{day.rainfall.toFixed(1)}mm</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'crops' && (
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="bg-white rounded-2xl shadow-lg p-6">
+                  <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <Leaf className="w-7 h-7 text-green-600" />
+                    {t.recommendedCrops}
+                  </h3>
+                  <div className="space-y-3">
+                    {cropRecommendations.map((crop, index) => (
+                      <div key={index} className="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg">
+                        <div className="flex justify-between items-start mb-2">
+                          <h4 className="font-bold text-green-800 text-lg">{crop.name}</h4>
+                          <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                            crop.risk === 'Low' ? 'bg-green-200 text-green-800' : 'bg-yellow-200 text-yellow-800'
+                          }`}>
+                            {crop.risk} Risk
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-700"><strong>Season:</strong> {crop.season}</p>
+                        <p className="text-sm text-gray-700"><strong>Sowing:</strong> {crop.sowing}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl shadow-lg p-6">
+                  <h3 className="text-2xl font-bold text-gray-800 mb-4">{t.soilHealth}</h3>
+                  <div className="space-y-4">
+                    <div className="bg-amber-50 rounded-lg p-4">
+                      <div className="flex justify-between mb-2">
+                        <span className="font-semibold text-gray-700">Nitrogen (N)</span>
+                        <span className="text-green-700 font-bold">Good</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-3">
+                        <div className="bg-green-500 h-3 rounded-full" style={{ width: '75%' }}></div>
+                      </div>
+                    </div>
+                    <div className="bg-amber-50 rounded-lg p-4">
+                      <div className="flex justify-between mb-2">
+                        <span className="font-semibold text-gray-700">Phosphorus (P)</span>
+                        <span className="text-yellow-700 font-bold">Moderate</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-3">
+                        <div className="bg-yellow-500 h-3 rounded-full" style={{ width: '60%' }}></div>
+                      </div>
+                    </div>
+                    <div className="bg-amber-50 rounded-lg p-4">
+                      <div className="flex justify-between mb-2">
+                        <span className="font-semibold text-gray-700">Potassium (K)</span>
+                        <span className="text-green-700 font-bold">Good</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-3">
+                        <div className="bg-green-500 h-3 rounded-full" style={{ width: '70%' }}></div>
+                      </div>
+                    </div>
+                    <div className="bg-blue-50 rounded-lg p-4">
+                      <div className="flex justify-between">
+                        <span className="font-semibold text-gray-700">Soil pH</span>
+                        <span className="text-blue-700 font-bold">6.5 (Optimal)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'risk' && (
+              <div className="bg-white rounded-2xl shadow-lg p-8">
+                <h3 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                  <AlertTriangle className="w-7 h-7 text-orange-600" />
+                  {t.riskCalculator}
+                </h3>
+                <div className="grid md:grid-cols-3 gap-6 mb-6">
+                  <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-xl p-6 border-2 border-red-200">
+                    <h4 className="font-bold text-red-800 mb-2">Drought Risk</h4>
+                    <div className="text-4xl font-bold text-red-700">15%</div>
+                    <p className="text-sm text-red-600 mt-2">Low probability based on forecast</p>
+                  </div>
+                  <div className="bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-xl p-6 border-2 border-yellow-200">
+                    <h4 className="font-bold text-yellow-800 mb-2">Pest Outbreak</h4>
+                    <div className="text-4xl font-bold text-yellow-700">35%</div>
+                    <p className="text-sm text-yellow-600 mt-2">Moderate - Monitor closely</p>
+                  </div>
+                  <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border-2 border-blue-200">
+                    <h4 className="font-bold text-blue-800 mb-2">Flood Risk</h4>
+                    <div className="text-4xl font-bold text-blue-700">8%</div>
+                    <p className="text-sm text-blue-600 mt-2">Very low - Normal rainfall</p>
+                  </div>
+                </div>
+                <div className="bg-green-50 border-l-4 border-green-500 p-6 rounded-lg">
+                  <h4 className="font-bold text-green-800 mb-2">Overall Crop Success Probability</h4>
+                  <div className="flex items-center gap-4">
+                    <div className="text-5xl font-bold text-green-700">78%</div>
+                    <p className="text-gray-700">Based on current weather patterns and soil conditions, your crops have a high success rate this season.</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'income' && (
+              <div className="bg-white rounded-2xl shadow-lg p-8">
+                <h3 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                  <Calculator className="w-7 h-7 text-green-600" />
+                  {t.incomeCalculator}
+                </h3>
+                
+                <div className="grid md:grid-cols-2 gap-6 mb-6">
+                  <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border-2 border-green-300">
+                    <h4 className="font-bold text-green-800 mb-4">Traditional Farming</h4>
+                    <div className="space-y-3">
+                      <div className="flex justify-between">
+                        <span className="text-gray-700">Average Income/Acre</span>
+                        <span className="font-bold text-gray-800">₹45,000</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-700">Crop Failure Risk</span>
+                        <span className="font-bold text-red-600">25-30%</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-700">Insurance Coverage</span>
+                        <span className="font-bold text-gray-800">Limited</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border-2 border-blue-300">
+                    <h4 className="font-bold text-blue-800 mb-4">Climate-Resilient Farming</h4>
+                    <div className="space-y-3">
+                      <div className="flex justify-between">
+                        <span className="text-gray-700">Average Income/Acre</span>
+                        <span className="font-bold text-gray-800">₹58,000</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-700">Crop Failure Risk</span>
+                        <span className="font-bold text-green-600">8-12%</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-700">Insurance Coverage</span>
+                        <span className="font-bold text-gray-800">Full</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gradient-to-r from-green-500 to-blue-500 rounded-xl p-8 text-white mb-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xl font-bold mb-2">Potential Income Stabilization</h4>
+                      <p className="text-green-50">By adopting climate-resilient practices</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-5xl font-bold">₹12,500</div>
+                      <p className="text-green-50">Additional income per acre/year</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-3 gap-4 mb-6">
+                  <div className="bg-amber-50 rounded-lg p-4 border-l-4 border-amber-500">
+                    <TrendingUp className="w-8 h-8 text-amber-600 mb-2" />
+                    <h5 className="font-bold text-amber-800 mb-1">Yield Increase</h5>
+                    <p className="text-2xl font-bold text-amber-700">18-22%</p>
+                  </div>
+                  <div className="bg-blue-50 rounded-lg p-4 border-l-4 border-blue-500">
+                    <Droplets className="w-8 h-8 text-blue-600 mb-2" />
+                    <h5 className="font-bold text-blue-800 mb-1">Water Savings</h5>
+                    <p className="text-2xl font-bold text-blue-700">30-35%</p>
+                  </div>
+                  <div className="bg-green-50 rounded-lg p-4 border-l-4 border-green-500">
+                    <Leaf className="w-8 h-8 text-green-600 mb-2" />
+                    <h5 className="font-bold text-green-800 mb-1">Cost Reduction</h5>
+                    <p className="text-2xl font-bold text-green-700">15-20%</p>
+                  </div>
+                </div>
+
+                <div className="bg-purple-50 border-2 border-purple-300 rounded-xl p-6">
+                  <h4 className="font-bold text-purple-800 mb-3 flex items-center gap-2">
+                    <Globe className="w-6 h-6" />
+                    Government Scheme Integration
+                  </h4>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-purple-600 rounded-full"></div>
+                      <p className="text-gray-700">Eligible for PM Fasal Bima Yojana (Crop Insurance)</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-purple-600 rounded-full"></div>
+                      <p className="text-gray-700">Subsidies available for drip irrigation systems</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-purple-600 rounded-full"></div>
+                      <p className="text-gray-700">Access to Kisan Credit Card with lower interest rates</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <footer className="bg-green-800 text-white py-6 mt-12">
+        <div className="max-w-7xl mx-auto px-4 text-center">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Leaf className="w-6 h-6" />
+            <p className="text-xl font-bold">AgriSense</p>
+          </div>
+          <p className="text-green-200">Empowering farmers with climate intelligence</p>
+          <p className="text-sm text-green-300 mt-2">© 2024 AgriSense - Built for Telangana Farmers</p>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default AgriSense;
